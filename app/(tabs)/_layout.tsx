@@ -25,6 +25,12 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
+        name="groups"
+        options={{
+          title: 'Groups',
+        }}
+      />
+      <Tabs.Screen
         name="regions"
         options={{
           title: 'Regions',

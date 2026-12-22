@@ -17,6 +17,7 @@
         "FOREGROUND_SERVICE",
         "FOREGROUND_SERVICE_LOCATION",
         "POST_NOTIFICATIONS",
+        "CAMERA",
         "INTERNET",
         "ACCESS_NETWORK_STATE"
       ]
@@ -38,6 +39,12 @@
         "expo-image-picker",
         {
           "photosPermission": "Allow Shikhara to attach a local photo to hazard reports (saved on this phone only in Milestone 1)."
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow Shikhara to scan a trek leader's QR code to join a group."
         }
       ],
       "@maplibre/maplibre-react-native"

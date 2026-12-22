@@ -21,6 +21,7 @@ import {
 
 export default function TripsScreen() {
   const [trips, setTrips] = useState<LocalTrip[]>(() => getSavedTrips());
+  const [mode, setMode] = useState<'solo' | 'group'>('solo');
   const [routeName, setRouteName] = useState('Triund Sample Trail');
   const [hoursAhead, setHoursAhead] = useState('4');
   const [graceMinutes, setGraceMinutes] = useState('1');
@@ -45,6 +46,7 @@ export default function TripsScreen() {
     try {
       const expectedIso = new Date(Date.now() + hrs * 3_600_000).toISOString();
       await createSoloTrip({
+        mode,
         routeName: routeName.trim(),
         expectedReturnIso: expectedIso,
         graceMinutes: Number.isFinite(grace) && grace >= 0 ? Math.floor(grace) : 60,
@@ -111,7 +113,22 @@ export default function TripsScreen() {
   return (
     <ScrollView contentContainerStyle={styles.container}>
       <View style={styles.card}>
-        <Text style={styles.heading}>Plan Solo Trip</Text>
+        <Text style={styles.heading}>Plan Trip</Text>
+
+        <View style={styles.row}>
+          <Pressable
+            style={[styles.actionBtn, { backgroundColor: mode === 'solo' ? '#0f766e' : '#94a3b8' }]}
+            onPress={() => setMode('solo')}
+          >
+            <Text style={styles.btnText}>Solo</Text>
+          </Pressable>
+          <Pressable
+            style={[styles.actionBtn, { backgroundColor: mode === 'group' ? '#0f766e' : '#94a3b8' }]}
+            onPress={() => setMode('group')}
+          >
+            <Text style={styles.btnText}>Group</Text>
+          </Pressable>
+        </View>
 
         <Text style={styles.label}>Route Name</Text>
         <TextInput style={styles.input} value={routeName} onChangeText={setRouteName} />

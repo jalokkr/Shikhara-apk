@@ -51,6 +51,7 @@ export function getSavedTrips(): LocalTrip[] {
 }
 
 export async function createSoloTrip(input: {
+  mode?: 'solo' | 'group';
   routeName: string;
   expectedReturnIso: string;
   graceMinutes: number;
@@ -61,7 +62,7 @@ export async function createSoloTrip(input: {
     method: 'POST',
     token,
     body: {
-      mode: 'solo',
+      mode: input.mode ?? 'solo',
       route_name: input.routeName,
       expected_return: input.expectedReturnIso,
       grace_minutes: input.graceMinutes,

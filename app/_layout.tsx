@@ -65,6 +65,13 @@ export default function RootLayout() {
             title: 'Spot Detail',
           }}
         />
+        <Stack.Screen
+          name="group/[id]"
+          options={{
+            headerShown: true,
+            title: 'Trek Group',
+          }}
+        />
       </Stack>
     </>
   );
