@@ -3,6 +3,7 @@ import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View
 
 import { formatBytes } from '@/core/format';
 import type { RegionSummary } from '@/core/types';
+import { downloadOfflinePackWithManager } from '@/features/map/tileSource';
 import {
   downloadRegionFileResumable,
   fetchRegionManifest,
@@ -78,6 +79,27 @@ export default function RegionsScreen() {
     }
   };
 
+  const handleOfflineManagerCache = async (region: RegionSummary) => {
+    setDownloadingId(region.id);
+    try {
+      await downloadOfflinePackWithManager(region.id, region.bbox, {
+        minZoom: 10,
+        maxZoom: 13,
+      });
+      Alert.alert(
+        'Offline cache started',
+        `MapLibre is caching ${region.name} tiles for offline use.`
+      );
+    } catch (err) {
+      Alert.alert(
+        'Offline cache failed',
+        err instanceof Error ? err.message : 'Requires native MapLibre Android build'
+      );
+    } finally {
+      setDownloadingId(null);
+    }
+  };
+
   return (
     <ScrollView contentContainerStyle={styles.container}>
       <Text style={styles.subtitle}>
@@ -135,6 +157,14 @@ export default function RegionsScreen() {
                     ? 'Re-download / Update'
                     : 'Download Pack'}
               </Text>
+            </Pressable>
+
+            <Pressable
+              style={[styles.retryBtn, { backgroundColor: '#0284c7', alignSelf: 'stretch', alignItems: 'center' }]}
+              onPress={() => void handleOfflineManagerCache(region)}
+              disabled={isBusy}
+            >
+              <Text style={styles.retryText}>Cache Map Area (MapLibre Fallback)</Text>
             </Pressable>
           </View>
         );

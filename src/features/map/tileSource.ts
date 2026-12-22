@@ -1,16 +1,20 @@
+import { OfflineManager, type OfflinePack } from '@maplibre/maplibre-react-native';
+
 /**
  * Abstraction over map tile providers so online OSM dev tiles can be swapped
- * cleanly for offline MBTiles/PMTiles packs without rewriting the map screen.
+ * cleanly for offline MBTiles/PMTiles packs or MapLibre OfflineManager packs.
  */
-export type TileSourceMode = 'online_osm_dev' | 'offline_pack';
+export type TileSourceMode = 'online_osm_dev' | 'offline_pack' | 'offline_manager';
 
 export interface TileSourceConfig {
   mode: TileSourceMode;
   label: string;
   attribution: string;
-  /** MapLibre Style JSON string or URL. */
+  /** MapLibre Style JSON object. */
   styleJson: Record<string, unknown>;
 }
+
+export const OSM_DEV_STYLE_URL = 'https://demotiles.maplibre.org/style.json';
 
 /**
  * Dev-only OpenStreetMap raster style. Respect OSM tile usage policy:
@@ -48,8 +52,6 @@ export function createOsmDevTileSource(): TileSourceConfig {
 /**
  * Offline pack TileSource adapter.
  * Targets a downloaded PMTiles/MBTiles archive placed in app storage by the Regions screen.
- * Fallback if native MBTiles/PMTiles URL scheme is unavailable on a given Android build:
- * use MapLibre's OfflineManager.createPack() while online before the trek.
  */
 export function createOfflinePackTileSource(localFileUri: string): TileSourceConfig {
   const isPmtiles = localFileUri.toLowerCase().endsWith('.pmtiles');
@@ -81,4 +83,48 @@ export function createOfflinePackTileSource(localFileUri: string): TileSourceCon
       ],
     },
   };
+}
+
+/**
+ * Fallback offline downloader using MapLibre's native OfflineManager.
+ * Use this if native pmtiles:// / mbtiles:// archive loading is unavailable
+ * on a given Android device build.
+ */
+export async function downloadOfflinePackWithManager(
+  regionId: string,
+  bounds: [number, number, number, number],
+  options: {
+    mapStyle?: string;
+    minZoom?: number;
+    maxZoom?: number;
+    onProgress?: (percentage: number) => void;
+    onError?: (message: string) => void;
+  } = {}
+): Promise<OfflinePack> {
+  const mapStyle = options.mapStyle ?? OSM_DEV_STYLE_URL;
+  return OfflineManager.createPack(
+    {
+      mapStyle,
+      bounds,
+      minZoom: options.minZoom ?? 10,
+      maxZoom: options.maxZoom ?? 14,
+      metadata: { regionId },
+    },
+    (_pack, status) => {
+      if (typeof status.percentage === 'number') {
+        options.onProgress?.(status.percentage);
+      }
+    },
+    (_pack, err) => {
+      options.onError?.(err.message);
+    }
+  );
+}
+
+export async function listMapLibreOfflinePacks(): Promise<OfflinePack[]> {
+  try {
+    return await OfflineManager.getPacks();
+  } catch {
+    return [];
+  }
 }
