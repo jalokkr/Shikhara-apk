@@ -65,8 +65,15 @@ export default function SpotDetailScreen() {
           Sync: {report.uploaded ? 'Uploaded' : 'Waiting to upload (local)'}
         </Text>
 
-        {report.local_photo_uri && (
-          <Image source={{ uri: report.local_photo_uri }} style={styles.photo} />
+        {(report.local_photo_uri || typeof report.payload?.photo_url === 'string') && (
+          <Image
+            source={{
+              uri:
+                report.local_photo_uri ??
+                (report.payload.photo_url as string),
+            }}
+            style={styles.photo}
+          />
         )}
       </View>
 

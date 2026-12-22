@@ -2,7 +2,12 @@ import { create } from 'zustand';
 
 import { apiRequest } from '@/core/api';
 import { DEFAULT_SAMPLE_REGION_ID, SYNC_BATCH_SIZE } from '@/core/config';
-import { markEventsUploaded, upsertCloudEvents } from '@/db/repos/eventsRepo';
+import {
+  listEventsPendingPhotoUpload,
+  markEventsUploaded,
+  setEventPhotoUrl,
+  upsertCloudEvents,
+} from '@/db/repos/eventsRepo';
 import {
   countOutbox,
   listDueOutbox,
@@ -21,6 +26,7 @@ import {
   markTrackPointsUploaded,
 } from '@/db/repos/tripsRepo';
 import { useAuthStore } from '@/features/auth/authStore';
+import { uploadEventPhoto } from '@/features/reports/photoUpload';
 import { runSyncCycle, type SyncPullResponse, type SyncPushResponse, type SyncStore, type SyncTransport } from './engine';
 
 interface SyncUiState {
@@ -89,6 +95,15 @@ async function flushActiveTripPositions(token: string): Promise<void> {
   markTrackPointsUploaded(points.map((p) => p.id));
 }
 
+async function flushPendingEventPhotos(token: string): Promise<void> {
+  const pending = listEventsPendingPhotoUpload();
+  for (const ev of pending) {
+    if (!ev.local_photo_uri) continue;
+    const uploaded = await uploadEventPhoto(ev.id, ev.local_photo_uri, token);
+    setEventPhotoUrl(ev.id, uploaded.photo_url);
+  }
+}
+
 export const useSyncStore = create<SyncUiState>((set, get) => ({
   isSyncing: false,
   isOnline: true,
@@ -128,6 +143,13 @@ export const useSyncStore = create<SyncUiState>((set, get) => ({
       } catch (err) {
         result.errors.push(
           err instanceof Error ? err.message : 'Position upload failed'
+        );
+      }
+      try {
+        await flushPendingEventPhotos(token);
+      } catch (err) {
+        result.errors.push(
+          err instanceof Error ? err.message : 'Photo upload failed'
         );
       }
       set({

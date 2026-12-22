@@ -1,4 +1,4 @@
-import { desc, eq } from 'drizzle-orm';
+import { and, desc, eq, isNotNull } from 'drizzle-orm';
 
 import { db } from '../client';
 import { events } from '../schema';
@@ -92,4 +92,24 @@ export function markEventsUploaded(ids: string[]): void {
   for (const id of ids) {
     db.update(events).set({ uploaded: 1 }).where(eq(events.id, id)).run();
   }
+}
+
+export function listEventsPendingPhotoUpload(): ShikharaEvent[] {
+  return db
+    .select()
+    .from(events)
+    .where(and(eq(events.uploaded, 1), isNotNull(events.localPhotoUri)))
+    .all()
+    .map(rowToEvent)
+    .filter((ev) => ev.local_photo_uri && !ev.payload.photo_url);
+}
+
+export function setEventPhotoUrl(eventId: string, photoUrl: string): void {
+  const existing = getLocalEventById(eventId);
+  if (!existing) return;
+  const nextPayload = { ...existing.payload, photo_url: photoUrl };
+  db.update(events)
+    .set({ payload: JSON.stringify(nextPayload) })
+    .where(eq(events.id, eventId))
+    .run();
 }
